@@ -433,7 +433,7 @@ if __name__ == "__main__":
 ╔══════════════════════════════════════════════════╗
 ║  MCP Security Tools Server v{VERSION}                 ║
 ║  SANS Cloud Exchange Summit Demo                 ║
-║  Ali AlEnezi (@SiteQ8) — NBK Group               ║
+║  Ali AlEnezi (@SiteQ8)                           ║
 ╠══════════════════════════════════════════════════╣
 ║  Tools: {len(TOOLS)} security tools exposed via MCP        ║
 ║  Port:  {args.port}                                     ║

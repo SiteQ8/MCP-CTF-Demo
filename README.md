@@ -105,10 +105,16 @@ curl -X POST http://localhost:8080 \
 
 ---
 
+## Demo data
+
+Demo data: the results shown here are hardcoded samples that only show how the tool works. Every brand, domain and organisation in them is fictional. This covers the simulated agent run on the web page.
+
+بيانات تجريبية: النتائج المعروضة هنا عينات ثابتة مضمّنة في الشيفرة لتوضيح طريقة عمل الأداة فقط، وكل العلامات التجارية والنطاقات والجهات الواردة فيها وهمية.
+
 ## Author
 
 **Ali AlEnezi** · [@SiteQ8](https://github.com/SiteQ8) · [3li.info](https://3li.info)
 
-Security Architecture Principal · National Bank of Kuwait (NBK Group) 🇰🇼
+Security Architecture Principal 🇰🇼
 
 GPEN · GWEB · GDSA · GICSP · GCCC · CMU CISO · PCI DSS Professional
