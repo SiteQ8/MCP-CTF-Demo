@@ -25,6 +25,7 @@ import subprocess
 import sys
 import urllib.request
 import urllib.error
+from urllib.parse import urlparse
 import argparse
 import re
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -361,7 +362,22 @@ TOOLS = {
 }
 
 class MCPHandler(BaseHTTPRequestHandler):
+    def other_site(self):
+        """A page of another website must not reach these tools through the visitor's browser."""
+        origin = self.headers.get("Origin")
+        return origin is not None and urlparse(origin).hostname not in ("localhost", "127.0.0.1", "::1")
+
+    def allow_origin(self):
+        origin = self.headers.get("Origin")
+        if origin and not self.other_site():
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
     def do_POST(self):
+        if self.other_site():
+            self.send_json({"error": "Requests from other websites are refused"}, 403)
+            return
+
         content_length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(content_length)
         
@@ -408,13 +424,13 @@ class MCPHandler(BaseHTTPRequestHandler):
     def send_json(self, data, code=200):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.allow_origin()
         self.end_headers()
         self.wfile.write(json.dumps(data, indent=2).encode())
     
     def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_response(403 if self.other_site() else 200)
+        self.allow_origin()
         self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
@@ -425,8 +441,9 @@ class MCPHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Six security checks that an MCP client can call by name")
     parser.add_argument("--port", type=int, default=8080, help="Port to listen on")
+    parser.add_argument("--host", default="127.0.0.1", help="Address to listen on, this machine only if left out")
     args = parser.parse_args()
     
-    server = HTTPServer(("0.0.0.0", args.port), MCPHandler)
-    print(f"MCP-CTF-Demo {VERSION}, {len(TOOLS)} tools, listening on http://0.0.0.0:{args.port}")
+    server = HTTPServer((args.host, args.port), MCPHandler)
+    print(f"MCP-CTF-Demo {VERSION}, {len(TOOLS)} tools, listening on http://{args.host}:{args.port}")
     server.serve_forever()

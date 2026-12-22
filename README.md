@@ -62,7 +62,7 @@ curl http://localhost:8080 -d '{
 
 ## Before you connect a model to it
 
-- **Run it on a closed network.** The server asks for no password and answers every machine that can reach the port.
+- **Keep it to yourself.** The server listens on this machine only, and refuses requests that come from another website. It asks for no password, so use `--host` only where nobody else can reach it.
 - **Let a person confirm.** It does what it is told and asks for no approval, so a person should confirm each call that touches a target.
 - **It speaks part of the protocol.** It answers two methods of MCP, `tools/list` and `tools/call`, as plain JSON over HTTP. A client that expects the full handshake needs a small bridge.
 
