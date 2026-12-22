@@ -1,23 +1,21 @@
 #!/usr/bin/env python3
 """
-MCP Security Tools Server
-SANS Cloud Exchange Summit Demo: Ali AlEnezi (@SiteQ8)
+MCP-CTF-Demo server, by Ali AlEnezi (https://github.com/SiteQ8/MCP-CTF-Demo)
 
-A Model Context Protocol server that exposes security reconnaissance
-and vulnerability assessment tools for AI agent consumption.
+Six checks that an MCP client can call by name. The answers come back as JSON,
+so a language model can read one and decide which check to ask for next.
 
-Usage:
-  python3 mcp_security_server.py [--port 8080]
-  
-Tools exposed:
-  1. recon_dns       - DNS enumeration (subdomains, records)
-  2. recon_ports     - Port scanning (TCP connect)
-  3. recon_headers   - HTTP header security analysis
-  4. vuln_ssl        - SSL/TLS configuration check
-  5. vuln_headers    - Security header assessment (OWASP)
-  6. vuln_tech       - Technology fingerprinting
-  7. exploit_chain   - Chain findings into attack paths
-  8. report_generate - Generate structured findings report
+  recon_dns        DNS records of a domain, and which of 20 common names exist
+  recon_ports      which of 22 TCP ports are open, and the first 200 characters each one sends
+  recon_headers    the security headers of a page
+  vuln_ssl         the TLS version and the cipher a server settles on
+  exploit_chain    which attack paths the findings point to, by four fixed rules
+  report_generate  the findings and a rating, in one document
+
+  python3 mcp_security_server.py --port 8080
+
+The first four contact the address you give them. Use them only on systems you
+own or have written permission to test.
 """
 
 import json
@@ -34,10 +32,10 @@ from datetime import datetime
 
 VERSION = "1.0"
 
-# ═══ TOOL IMPLEMENTATIONS ═══
+# The six checks
 
 def recon_dns(domain):
-    """DNS enumeration: subdomains, MX, TXT, NS records"""
+    """DNS records of a domain, and which of the common names under it exist"""
     results = {"domain": domain, "records": {}, "subdomains": []}
     
     for rtype in ["A", "MX", "TXT", "NS", "CNAME", "AAAA"]:
@@ -67,7 +65,7 @@ def recon_dns(domain):
     return results
 
 def recon_ports(target, ports=None):
-    """TCP port scan: top ports"""
+    """Which of the ports are open, one after another"""
     if ports is None:
         ports = [21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 993, 995,
                  1433, 1521, 3306, 3389, 5432, 5900, 6379, 8080, 8443, 9200]
@@ -121,7 +119,7 @@ def grab_banner(target, port):
         return ""
 
 def recon_headers(url):
-    """HTTP header security analysis"""
+    """The security headers of a page"""
     results = {"url": url, "headers": {}, "security_issues": [], "score": 0}
     
     try:
@@ -136,13 +134,13 @@ def recon_headers(url):
         
         # Security header checks
         security_headers = {
-            "Strict-Transport-Security": "HSTS not set — vulnerable to downgrade attacks",
-            "Content-Security-Policy": "CSP not set — vulnerable to XSS",
-            "X-Frame-Options": "X-Frame-Options not set — vulnerable to clickjacking",
-            "X-Content-Type-Options": "X-Content-Type-Options not set — MIME sniffing risk",
-            "X-XSS-Protection": "X-XSS-Protection not set",
-            "Referrer-Policy": "Referrer-Policy not set — information leakage risk",
-            "Permissions-Policy": "Permissions-Policy not set"
+            "Strict-Transport-Security": "Strict-Transport-Security is missing, so a visitor can be kept on plain HTTP",
+            "Content-Security-Policy": "Content-Security-Policy is missing, so nothing limits an injected script",
+            "X-Frame-Options": "X-Frame-Options is missing, so another site may frame the page",
+            "X-Content-Type-Options": "X-Content-Type-Options is missing, so a browser may guess the type of a file",
+            "X-XSS-Protection": "X-XSS-Protection is missing",
+            "Referrer-Policy": "Referrer-Policy is missing, so each browser decides what it passes on",
+            "Permissions-Policy": "Permissions-Policy is missing"
         }
         
         max_score = len(security_headers)
@@ -162,7 +160,7 @@ def recon_headers(url):
             if header in results["headers"]:
                 results["security_issues"].append({
                     "severity": "LOW",
-                    "finding": f"{header} header exposes: {results['headers'][header]}"
+                    "finding": f"The {header} header names the software: {results['headers'][header]}"
                 })
         
         results["score"] = round(current / max_score * 100)
@@ -174,7 +172,7 @@ def recon_headers(url):
     return results
 
 def vuln_ssl(host, port=443):
-    """SSL/TLS configuration assessment"""
+    """The TLS version and the cipher a server settles on"""
     results = {"host": host, "port": port, "issues": [], "certificate": {}}
     
     try:
@@ -220,7 +218,7 @@ def vuln_ssl(host, port=443):
     return results
 
 def exploit_chain(findings):
-    """Analyze findings and suggest attack chains"""
+    """Which attack paths the findings point to, by four fixed rules"""
     chains = []
     
     open_ports = findings.get("open_ports", [])
@@ -231,7 +229,7 @@ def exploit_chain(findings):
     # Chain 1: Subdomain takeover
     if len(subdomains) > 5:
         chains.append({
-            "name": "Subdomain Enumeration → Takeover",
+            "name": "A forgotten subdomain",
             "risk": "HIGH",
             "steps": [
                 f"Discovered {len(subdomains)} subdomains",
@@ -239,28 +237,28 @@ def exploit_chain(findings):
                 "Attempt subdomain takeover on orphaned entries",
                 "Deploy phishing page on taken-over subdomain"
             ],
-            "mitre": "T1583.001 — Acquire Infrastructure: Domains"
+            "mitre": "T1584.001, Compromise Infrastructure: Domains"
         })
     
     # Chain 2: Service exploitation
     risky_ports = [p for p in open_ports if p.get("port") in [21, 23, 3389, 6379, 9200]]
     if risky_ports:
         chains.append({
-            "name": "Exposed Service → Credential Attack → Lateral Movement",
+            "name": "An exposed service",
             "risk": "CRITICAL",
             "steps": [
-                f"Found {len(risky_ports)} high-risk services: {[p['service'] for p in risky_ports]}",
+                "Open to everyone: " + ", ".join(p["service"] for p in risky_ports),
                 "Attempt default/weak credentials",
                 "Exploit known CVEs for identified versions",
                 "Pivot to internal network"
             ],
-            "mitre": "T1190 — Exploit Public-Facing Application"
+            "mitre": "T1190, Exploit Public-Facing Application"
         })
     
     # Chain 3: Web application
     if any(p.get("port") in [80, 443, 8080, 8443] for p in open_ports):
         chains.append({
-            "name": "Web Recon → Header Analysis → Application Attack",
+            "name": "A web application",
             "risk": "HIGH",
             "steps": [
                 "Fingerprint web technologies",
@@ -268,21 +266,21 @@ def exploit_chain(findings):
                 "Test for OWASP Top 10 vulnerabilities",
                 "Exploit XSS/CSRF via missing CSP"
             ],
-            "mitre": "T1189 — Drive-by Compromise"
+            "mitre": "T1189, Drive-by Compromise"
         })
     
     # Chain 4: SSL/TLS
     if ssl_issues:
         chains.append({
-            "name": "SSL Weakness → MITM → Credential Intercept",
+            "name": "A weak TLS connection",
             "risk": "HIGH",
             "steps": [
-                f"Found SSL issues: {[i['finding'] for i in ssl_issues]}",
+                "Found on the TLS connection: " + ", ".join(i["finding"] for i in ssl_issues),
                 "Position for man-in-the-middle attack",
                 "Downgrade connection to weak cipher",
                 "Intercept credentials or session tokens"
             ],
-            "mitre": "T1557 — Adversary-in-the-Middle"
+            "mitre": "T1557, Adversary-in-the-Middle"
         })
     
     return {
@@ -293,10 +291,10 @@ def exploit_chain(findings):
     }
 
 def generate_report(target, all_findings):
-    """Generate structured security assessment report"""
+    """The findings and a rating, in one document"""
     report = {
-        "title": f"MCP Agent Security Assessment — {target}",
-        "generated_by": "SiteQ8-MCP-Agent v1.0",
+        "title": f"Security assessment of {target}",
+        "tool": f"MCP-CTF-Demo {VERSION}",
         "author": "Ali AlEnezi (@SiteQ8)",
         "target": target,
         "timestamp": datetime.now().isoformat(),
@@ -325,36 +323,36 @@ def generate_report(target, all_findings):
         "Upgrade to TLS 1.3 where possible",
         "Deploy Web Application Firewall (WAF)",
         "Implement API rate limiting against automated attacks",
-        "Enable behavioral detection for AI-speed attack patterns"
+        "Detect by behaviour, because an agent moves faster than a person"
     ]
     
     return report
 
-# ═══ MCP SERVER ═══
+# The server
 
 TOOLS = {
     "recon_dns": {
-        "description": "DNS enumeration — discover subdomains, MX, TXT, NS records",
+        "description": "DNS records of a domain, and which of 20 common names under it exist",
         "parameters": {"domain": {"type": "string", "description": "Target domain"}}
     },
     "recon_ports": {
-        "description": "TCP port scan — identify open services",
+        "description": "Which of 22 common TCP ports are open, and the first 200 characters each one sends",
         "parameters": {"target": {"type": "string", "description": "Target IP or hostname"}}
     },
     "recon_headers": {
-        "description": "HTTP security header analysis",
+        "description": "The security headers of a page: which are missing, and a score out of 100",
         "parameters": {"url": {"type": "string", "description": "Target URL"}}
     },
     "vuln_ssl": {
-        "description": "SSL/TLS configuration assessment",
+        "description": "The TLS version and the cipher a server settles on",
         "parameters": {"host": {"type": "string", "description": "Target hostname"}}
     },
     "exploit_chain": {
-        "description": "Analyze findings and suggest attack chains with MITRE mapping",
+        "description": "Which attack paths the findings point to, each with its MITRE ATT&CK technique",
         "parameters": {"findings": {"type": "object", "description": "Combined findings from other tools"}}
     },
     "report_generate": {
-        "description": "Generate structured security assessment report",
+        "description": "The findings, a rating and what to do first, in one document",
         "parameters": {
             "target": {"type": "string"},
             "findings": {"type": "object"}
@@ -422,24 +420,13 @@ class MCPHandler(BaseHTTPRequestHandler):
         self.end_headers()
     
     def log_message(self, format, *args):
-        print(f"[MCP] {datetime.now().strftime('%H:%M:%S')} — {format % args}")
+        print(f"{datetime.now().strftime('%H:%M:%S')}  {format % args}")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="MCP Security Tools Server")
-    parser.add_argument("--port", type=int, default=8080, help="Server port")
+    parser = argparse.ArgumentParser(description="Six security checks that an MCP client can call by name")
+    parser.add_argument("--port", type=int, default=8080, help="Port to listen on")
     args = parser.parse_args()
     
-    print(f"""
-╔══════════════════════════════════════════════════╗
-║  MCP Security Tools Server v{VERSION}                 ║
-║  SANS Cloud Exchange Summit Demo                 ║
-║  Ali AlEnezi (@SiteQ8)                           ║
-╠══════════════════════════════════════════════════╣
-║  Tools: {len(TOOLS)} security tools exposed via MCP        ║
-║  Port:  {args.port}                                     ║
-╚══════════════════════════════════════════════════╝
-    """)
-    
     server = HTTPServer(("0.0.0.0", args.port), MCPHandler)
-    print(f"[MCP] Server running on http://0.0.0.0:{args.port}")
+    print(f"MCP-CTF-Demo {VERSION}, {len(TOOLS)} tools, listening on http://0.0.0.0:{args.port}")
     server.serve_forever()

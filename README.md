@@ -1,60 +1,25 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
+    <img src="docs/about/logo.svg" height="84" alt="MCP-CTF-Demo">
+  </picture>
+</p>
+<!-- /logo -->
 
 # MCP-CTF-Demo
 
-### I Brought Kali. They Brought AI.
-**How MCP Agents Are Rewriting CTFs, and What Banks Must Learn Before Attackers Do**
+A small Python server with six security checks that a language model can call by name, and a page that shows one run of them: what the agent asks, what comes back, and what the defender can see.
 
-[![SANS](https://img.shields.io/badge/SANS-Cloud_Exchange_Summit_2026-dc2626?style=flat-square)]()
-[![MCP](https://img.shields.io/badge/MCP-Security_Tools-00ff88?style=flat-square)]()
-[![Python](https://img.shields.io/badge/Python-3.9+-3776AB?style=flat-square)]()
-[![License](https://img.shields.io/badge/license-MIT-gold?style=flat-square)]()
+[![The project page: the six calls of one run, with the first request and its answer](docs/about/shot-en.webp)](https://siteq8.github.io/MCP-CTF-Demo/)
 
-**Live Demo:** [siteq8.github.io/MCP-CTF-Demo](https://siteq8.github.io/MCP-CTF-Demo)
+I went to a capture the flag competition with Kali Linux and my own scripts, and met teams that had connected a language model to their tools. This is the demo I made of it, prepared for the SANS Cloud Exchange Summit 2026 under the title "I brought Kali. They brought AI."
 
-</div>
+The first four checks contact the address you give them. Use them only on systems you own or have written permission to test.
 
----
+## Run it
 
-## The Story
-
-At a recent CTF competition, I arrived prepared, Kali Linux loaded, custom exploit scripts ready. Then I watched competing teams deploy **MCP-connected AI agents** that chained reconnaissance, vulnerability discovery, and exploitation at **machine speed**, capturing flags at **3-5× my rate**.
-
-That moment revealed: the offensive security playbook has been rewritten.
-
----
-
-## What's Inside
-
-### MCP Security Server (`scripts/mcp-server/`)
-
-A Python MCP server exposing 6 security tools:
-
-| Tool | Description |
-|------|-------------|
-| `recon_dns` | DNS enumeration: subdomains, MX, TXT, NS records |
-| `recon_ports` | TCP port scan: top 22 ports, banner grabbing |
-| `recon_headers` | HTTP security header analysis (OWASP) |
-| `vuln_ssl` | SSL/TLS configuration assessment |
-| `exploit_chain` | Attack path analysis with MITRE ATT&CK mapping |
-| `report_generate` | Structured findings report |
-
-### Interactive Demo GUI (`docs/`)
-
-6-tab web dashboard for the SANS presentation:
-
-- **Overview**: The CTF story + MCP explanation
-- **MCP Architecture**: Protocol diagram + tool reference
-- **Live Demo**: Simulated AI agent running all 6 tools
-- **Human vs AI**: Side-by-side speed comparison
-- **Attack Chains**: 3 multi-step attack paths with MITRE mapping
-- **Bank Playbook**: 6-point defense strategy
-
----
-
-## Quick Start
-
-### Run the MCP Server
+It needs Python 3.9 or later and no library.
 
 ```bash
 git clone https://github.com/SiteQ8/MCP-CTF-Demo.git
@@ -62,59 +27,106 @@ cd MCP-CTF-Demo
 python3 scripts/mcp-server/mcp_security_server.py --port 8080
 ```
 
-### Call a Tool
+Ask it what it has, then call a check:
 
 ```bash
-curl -X POST http://localhost:8080 \
-  -H "Content-Type: application/json" \
-  -d '{"method":"tools/call","params":{"name":"recon_dns","arguments":{"domain":"example.com"}}}'
+curl http://localhost:8080 -d '{"method":"tools/list"}'
+
+curl http://localhost:8080 -d '{
+  "method": "tools/call",
+  "params": {"name": "exploit_chain", "arguments": {"findings": {
+    "open_ports": [{"port": 6379, "service": "Redis"}]
+  }}}
+}'
 ```
 
-### List Available Tools
+## The six checks
 
-```bash
-curl -X POST http://localhost:8080 \
-  -H "Content-Type: application/json" \
-  -d '{"method":"tools/list"}'
-```
+| Tool | Takes | What it returns | What the other side can see |
+|---|---|---|---|
+| `recon_dns` | `domain` | Its A, MX, TXT, NS, CNAME and AAAA records, and which of 20 common names under it exist | Six questions about the domain, then twenty names in a fixed order, from www to ci |
+| `recon_ports` | `target` | Which of 22 TCP ports are open, and the first 200 characters each one sends | Up to 22 attempts to connect, one after another, and a second connection to each open port |
+| `recon_headers` | `url` | Which of seven security headers are missing, and a score out of 100 | One HEAD request, from a client that calls itself `MCP-Security-Scanner/1.0` |
+| `vuln_ssl` | `host` | The TLS version and the cipher the server settles on | One TLS handshake, without a request after it |
+| `exploit_chain` | `findings` | Which of four attack paths the findings point to, each with its MITRE ATT&CK technique | Nothing |
+| `report_generate` | `target`, `findings` | The findings, a rating and six recommendations | Nothing |
 
----
+`exploit_chain` attacks nothing. It holds the findings against four fixed rules and returns text:
 
-## 6-Point Banking Defense Playbook
+| If the findings hold | It answers | Rated | ATT&CK |
+|---|---|---|---|
+| More than five subdomains | A forgotten subdomain | High | T1584.001 |
+| Port 21, 23, 3389, 6379 or 9200 open | An exposed service | Critical | T1190 |
+| Port 80, 443, 8080 or 8443 open | A web application | High | T1189 |
+| Anything wrong with TLS | A weak TLS connection | High | T1557 |
 
-1. **Red Team WITH AI Agents**: Deploy MCP agent pentesters in CI/CD
-2. **Assume AI Speed**: Automated containment within 30 seconds
-3. **Behavioral Detection**: UEBA over signatures
-4. **Secure Your AI Agents**: Zero-trust for MCP servers
-5. **Update Threat Models**: Add AI-augmented adversary scenarios
-6. **Internal CTFs**: Monthly AI-augmented red team exercises
+## Before you connect a model to it
 
----
+- **Run it on a closed network.** The server asks for no password and answers every machine that can reach the port.
+- **Let a person confirm.** It does what it is told and asks for no approval, so a person should confirm each call that touches a target.
+- **It speaks part of the protocol.** It answers two methods of MCP, `tools/list` and `tools/call`, as plain JSON over HTTP. A client that expects the full handshake needs a small bridge.
 
-## Human vs AI Agent
+## Limits
 
-| Task | Human Pentester | MCP AI Agent |
-|------|----------------|--------------|
-| DNS Recon | 15-30 min | **0.5 sec** |
-| Port Scan | 10-45 min | **2 sec** |
-| Header Analysis | 5-10 min | **0.3 sec** |
-| SSL Check | 5-10 min | **0.5 sec** |
-| Attack Chain Analysis | 1-2 hours | **1 sec** |
-| Report Writing | 2-4 hours | **2 sec** |
-| **Total** | **4-8 hours** | **~8 seconds** |
+- The DNS records come from `dig`. Without it, only the names are checked.
+- `vuln_ssl` does not read the certificate, and a connection it cannot make comes back as an error.
+- `recon_headers` still counts `X-XSS-Protection`, which browsers no longer use.
+- The rating of the report counts only the list called `issues`, so an open port that nobody put on it does not raise the rating.
+- The recommendations are the same six each time.
 
----
+## What a bank can take from it
 
-## Demo data
+1. Test with an agent too, on your own systems.
+2. Decide beforehand which session, account or address may be cut off at once.
+3. Watch the order of events, because each of these calls looks harmless alone.
+4. Guard your own agents: a login, a limit on calls, a check of what is passed, and a record of each one.
+5. Write this attacker into the threat model.
+6. Practise against it, in a competition of your own.
 
-Demo data: the results shown here are hardcoded samples that only show how the tool works. Every brand, domain and organisation in them is fictional. This covers the simulated agent run on the web page.
+The results on the page are a sample about a shop that does not exist.
 
-بيانات تجريبية: النتائج المعروضة هنا عينات ثابتة مضمّنة في الشيفرة لتوضيح طريقة عمل الأداة فقط، وكل العلامات التجارية والنطاقات والجهات الواردة فيها وهمية.
+<!-- about -->
+## The author and the book
 
-## Author
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-**Ali AlEnezi** · [@SiteQ8](https://github.com/SiteQ8) · [3li.info](https://3li.info)
+MCP-CTF-Demo is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Security Architecture Principal 🇰🇼
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When agents change the way they work, the run is repeated here, and the book corrects what a defender should look for. It adds:
 
-GPEN · GWEB · GDSA · GICSP · GCCC · CMU CISO · PCI DSS Professional
+- What each check leaves in the logs of the side that was tested (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+- An exercise for a competition of your own, with an agent on one team and its traces for the other (chapter 21, People, Culture and Workforce)
+- One run of an agent through six checks, and why each call follows the one before it (chapter 22, Emerging Technologies)
+
+The [About page](https://siteq8.github.io/MCP-CTF-Demo/about/) shows where each of these lands in the book.
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+MCP-CTF-Demo خادم صغير فيه ستة فحوص أمنية يستدعيها نموذج لغوي بأسمائها، ومعه عرض لجولة واحدة منها خطوة بخطوة، يبين ما يطلبه الوكيل وما يراه المدافع.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+كلما تغيرت طريقة الوكلاء في الفحص تعاد الجولة هنا، ثم يصحح في الكتاب ما ينبغي للمدافع أن يبحث عنه.
+
+- ما يتركه كل فحص من أثر في سجلات الجهة التي فحصت (الفصل 14، مراقبة الأمن والعمليات الأمنية)
+- جولة واحدة لوكيل ذكي بين ستة فحوص، ولماذا اختار كل خطوة بعد التي قبلها (الفصل 18، الذكاء الاصطناعي وأمن المعلومات)
+- تمرين لمسابقة داخلية، فريق معه وكيل وفريق يبحث عن أثره (الفصل 19، المسيرة المهنية في أمن المعلومات)
+
+في [صفحة عن الأداة](https://siteq8.github.io/MCP-CTF-Demo/about/ar/) موضع كل إضافة من فصول الكتاب.
+
+<br clear="both">
+
+</div>
+<!-- /about -->
+
+## License
+
+MIT. See [LICENSE](LICENSE).
