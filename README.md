@@ -13,7 +13,7 @@ A small Python server with six security checks that a language model can call by
 
 [![The project page: the six calls of one run, with the first request and its answer](docs/about/shot-en.webp)](https://siteq8.github.io/MCP-CTF-Demo/)
 
-I went to a capture the flag competition with Kali Linux and my own scripts, and met teams that had connected a language model to their tools. This is the demo I made of it, prepared for the SANS Cloud Exchange Summit 2026 under the title "I brought Kali. They brought AI."
+I went to a capture-the-flag competition with Kali Linux and my own scripts, and met teams that had connected a language model to their tools. This is the demo I made of it, prepared for the SANS Cloud Exchange Summit 2026 under the title "I brought Kali. They brought AI."
 
 The first four checks contact the address you give them. Use them only on systems you own or have written permission to test.
 
@@ -49,7 +49,7 @@ curl http://localhost:8080 -d '{
 | `recon_headers` | `url` | Which of seven security headers are missing, and a score out of 100 | One HEAD request, from a client that calls itself `MCP-Security-Scanner/1.0` |
 | `vuln_ssl` | `host` | The TLS version, the cipher and the certificate, or why the certificate is not trusted | One TLS handshake, without a request after it, and a second one when the certificate is not trusted |
 | `exploit_chain` | `findings` | Which of four attack paths the findings point to, each with its MITRE ATT&CK technique | Nothing |
-| `report_generate` | `target`, `findings` | The findings, a rating and six recommendations | Nothing |
+| `report_generate` | `target`, `findings` | The findings, a summary of two sentences, a rating and six recommendations | Nothing |
 
 `exploit_chain` attacks nothing. It holds the findings against four fixed rules and returns text:
 
@@ -66,7 +66,7 @@ curl http://localhost:8080 -d '{
 
 - **Keep it to yourself.** The server listens on this machine only, and refuses requests that come from another website. It asks for no password, so use `--host` only where nobody else can reach it.
 - **Let a person confirm.** It does what it is told and asks for no approval, so a person should confirm each call that touches a target.
-- **It speaks part of the protocol.** It answers two methods of MCP, `tools/list` and `tools/call`, as plain JSON over HTTP. A client that expects the full handshake needs a small bridge.
+- **It speaks part of the protocol.** MCP is the Model Context Protocol, by which a language model calls tools. The server answers two of its methods, `tools/list` and `tools/call`, as plain JSON over HTTP. A client that expects the full handshake needs a small bridge.
 
 ## Limits
 
@@ -122,7 +122,7 @@ The [About page](https://siteq8.github.io/MCP-CTF-Demo/about/) shows where each 
 
 تعاد هذه الجولة كلما تغيرت طريقة الوكلاء في الفحص، فيعرف الكتاب بماذا ينصح المدافع الذي يبحث عن أثرهم.
 
-- ما يتركه كل فحص من أثر في سجلات الجهة التي فحصت (الفصل 14، مراقبة الأمن والعمليات الأمنية)
+- ما يتركه كل فحص من أثر في سجلات الجهة المفحوصة (الفصل 14، مراقبة الأمن والعمليات الأمنية)
 - جولة واحدة لوكيل ذكي بين ستة فحوص، ولماذا اختار كل خطوة بعد التي قبلها (الفصل 18، الذكاء الاصطناعي وأمن المعلومات)
 - تمرين لمسابقة داخلية، فريق معه وكيل وفريق يبحث عن أثره (الفصل 19، المسيرة المهنية في أمن المعلومات)
 

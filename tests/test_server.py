@@ -1,7 +1,9 @@
 """Tests that contact nothing. python3 -m unittest discover tests"""
 
+import html
 import importlib.util
 import os
+import re
 import ssl
 import unittest
 from unittest.mock import MagicMock, patch
@@ -63,6 +65,16 @@ class Paths(unittest.TestCase):
         self.assertEqual(server.exploit_chain({"open_ports": [REDIS]})["highest_risk"], "CRITICAL")
 
 
+class Page(unittest.TestCase):
+    def test_it_prints_what_the_server_says(self):
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(SERVER))), "docs", "index.html"), encoding="utf-8") as f:
+            page = html.unescape(re.sub(r"<[^>]+>", "", f.read()))
+        exposed = server.exploit_chain({"open_ports": [REDIS]})["attack_chains"][0]
+        report = server.generate_report("shop.example", {"open_ports": [REDIS]})
+        for text in [exposed["name"], exposed["mitre"], *exposed["steps"], report["title"], report["tool"], *report["recommendations"][:2]]:
+            self.assertIn(f'"{text}"', page)
+
+
 class Rating(unittest.TestCase):
     def rate(self, **findings):
         return server.generate_report("shop.example", findings)["risk_rating"]
@@ -79,6 +91,13 @@ class Rating(unittest.TestCase):
 
     def test_nothing_given_is_not_a_low_risk(self):
         self.assertEqual(self.rate(), "UNKNOWN")
+
+    def test_the_summary_counts_in_words(self):
+        high = {"severity": "HIGH", "finding": "x"}
+        one = server.generate_report("shop.example", {"issues": [high], "open_ports": [REDIS]})["executive_summary"]
+        self.assertTrue(one.startswith("1 finding on shop.example, 0 critical and 1 high, and 1 service open"), one)
+        two = server.generate_report("shop.example", {"issues": [high, high]})["executive_summary"]
+        self.assertTrue(two.startswith("2 findings on shop.example, 0 critical and 2 high, and 0 services open"), two)
 
 
 if __name__ == "__main__":

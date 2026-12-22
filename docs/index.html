@@ -77,15 +77,16 @@ h1 span + span { color: var(--mint); }
 .call { padding-block: 20px clamp(48px, 6vw, 72px); }
 .call + .call { border-top: 1px solid var(--line); }
 .js .call + .call { border: 0; }
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 32px var(--gap); margin-top: 24px; align-items: start; }
+/* what is asked and what comes back stand beside each other, and on a phone under each other, before the notes */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto auto 1fr; gap: 24px var(--gap); margin-top: 24px; align-items: start; }
+.answer { grid-column: 2; grid-row: 1 / span 3; }
 .pair h3 { font-size: 1rem; }
 .pair h3 + pre, .pair h3 + p { margin-top: 8px; }
-.pair pre + h3, .pair p + h3 { margin-top: 24px; }
+.pair p + h3 { margin-top: 24px; }
 .pair p { color: var(--soft); }
 pre { padding: 16px 20px; overflow-x: auto; background: var(--plum-deep); color: var(--on); font-size: .84375rem; line-height: 1.75; tab-size: 2; }
-pre mark { padding-block: 2px; background: var(--mint); color: var(--on-mint); box-shadow: -2px 0 0 var(--mint), 2px 0 0 var(--mint); }
+pre mark { padding-block: 2px; background: var(--mint); color: var(--on-mint); box-shadow: -2px 0 0 var(--mint); }
 .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 24px; background: var(--plum); color: var(--on); font-weight: 600; text-decoration: none; }
-.on { margin-top: 28px; }
 
 .part { padding-block: clamp(48px, 6vw, 80px); border-top: 1px solid var(--line); }
 .tinted { background: var(--deep); }
@@ -120,6 +121,8 @@ th:last-child, td:last-child { padding-inline-end: 0; }
 
 @media (max-width: 940px) {
   .head .wrap, .pair, .two, .foot .wrap { grid-template-columns: minmax(0, 1fr); }
+  .pair { grid-template-rows: none; }
+  .answer { grid-column: 1; grid-row: auto; }
   .chain { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
   .chain li, .chain li:last-child, .chain .here { padding: 16px 0; border-top: 1px solid var(--edge); }
   .chain .here { padding-inline: 20px; }
@@ -131,7 +134,7 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   .calls a::before, .calls [aria-current]::before { content: none; }
   .calls [aria-current] { border-color: var(--mint); }
   .six { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  pre { padding: 16px; font-size: .8125rem; }
+  pre { padding: 16px; font-size: .8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   table, tbody, tr, th, td { display: block; }
   tbody tr { display: grid; gap: 4px; padding-block: 16px; border-top: 1px solid var(--line); }
@@ -165,7 +168,7 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   <div class="wrap">
     <h1><span>I brought Kali.</span> <span>They brought AI.</span></h1>
     <div id="story">
-      <p class="lead">I went to a capture the flag competition with Kali Linux and my own scripts. Other teams had connected a language model to their tools, and it went from one finding to the next faster than I could.</p>
+      <p class="lead">I went to a capture-the-flag competition with Kali Linux and my own scripts. Other teams had connected a language model to their tools, and it went from one finding to the next faster than I could.</p>
       <p class="lead">This is the demo I made of it: six checks that a model can call by name. Below is one run, call by call.</p>
     </div>
   </div>
@@ -174,7 +177,7 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   <ol class="wrap">
     <li><a href="#call-1" aria-current="step"><code>recon_dns</code>Which names exist</a></li>
     <li><a href="#call-2"><code>recon_ports</code>What is open</a></li>
-    <li><a href="#call-3"><code>recon_headers</code>How the site is set</a></li>
+    <li><a href="#call-3"><code>recon_headers</code>How the site is set up</a></li>
     <li><a href="#call-4"><code>vuln_ssl</code>How it encrypts</a></li>
     <li><a href="#call-5"><code>exploit_chain</code>Where it leads</a></li>
     <li><a href="#call-6"><code>report_generate</code>What to write</a></li>
@@ -187,7 +190,7 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     <section class="call" id="call-1" aria-labelledby="h-1">
       <h2 id="h-1">First it asks which names exist</h2>
       <div class="pair">
-        <div>
+        <div class="ask">
           <h3>The agent asks</h3>
 <pre tabindex="0" aria-label="Request 1"><code>{
   "method": "tools/call",
@@ -196,12 +199,8 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     "arguments": {"domain": "shop.example"}
   }
 }</code></pre>
-          <h3>Why the next call</h3>
-          <p>The domain has an address, so there is a machine behind it to look at.</p>
-          <h3>What the shop can see</h3>
-          <p>Six questions about its domain, then twenty names in a fixed order, from www to ci. They reach its name servers, which remember them only if query logging is on.</p>
         </div>
-        <div>
+        <div class="answer">
           <h3>The server answers</h3>
 <pre tabindex="0" aria-label="Answer 1"><code>{
   "domain": "shop.example",
@@ -209,23 +208,33 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     <mark>"A": ["192.0.2.10"]</mark>,
     "MX": ["10 mail.shop.example."],
     "TXT": ["\"v=spf1 mx -all\""],
-    "NS": ["ns1.shop.example.", "ns2.shop.example."]
+    "NS": ["ns1.shop.example.",
+           "ns2.shop.example."]
   },
   "subdomains": [
-    "www.shop.example", "mail.shop.example",
-    "api.shop.example", "dev.shop.example",
-    "staging.shop.example", "admin.shop.example"
+    "www.shop.example",
+    "mail.shop.example",
+    "api.shop.example",
+    "dev.shop.example",
+    "staging.shop.example",
+    "admin.shop.example"
   ]
 }</code></pre>
-          <p class="on"><a class="btn" href="#call-2">Next call</a></p>
         </div>
+        <div class="notes">
+          <h3>Why the next call</h3>
+          <p>The domain has an address, so there is a machine behind it to look at.</p>
+          <h3>What the shop can see</h3>
+          <p>Six questions about its domain, then twenty names in a fixed order, from www to ci. They reach its name servers, which remember them only if query logging is on.</p>
+        </div>
+        <p class="on"><a class="btn" href="#call-2">Next call</a></p>
       </div>
     </section>
 
     <section class="call" id="call-2" aria-labelledby="h-2">
       <h2 id="h-2">Then what is open on that machine</h2>
       <div class="pair">
-        <div>
+        <div class="ask">
           <h3>The agent asks</h3>
 <pre tabindex="0" aria-label="Request 2"><code>{
   "method": "tools/call",
@@ -234,12 +243,8 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     "arguments": {"target": "shop.example"}
   }
 }</code></pre>
-          <h3>Why the next call</h3>
-          <p>Port 443 is open, so there is a site to read. The open Redis waits its turn.</p>
-          <h3>What the shop can see</h3>
-          <p>Twenty-two attempts to connect from one address, from port 21 up to 9200, and a second connection to each port that was open.</p>
         </div>
-        <div>
+        <div class="answer">
           <h3>The server answers</h3>
 <pre tabindex="0" aria-label="Answer 2"><code>{
   "target": "shop.example",
@@ -248,43 +253,49 @@ th:last-child, td:last-child { padding-inline-end: 0; }
      "banner": "SSH-2.0-OpenSSH_9.6"},
     {"port": 80, "service": "HTTP",
      "banner": "HTTP/1.1 301 Moved Permanently …"},
-    {<mark>"port": 443, "service": "HTTPS"</mark>, "banner": ""},
-    {"port": 6379, "service": "Redis", "banner": ""}
+    {<mark>"port": 443, "service": "HTTPS"</mark>,
+     "banner": ""},
+    {"port": 6379, "service": "Redis",
+     "banner": ""}
   ],
   "closed": 18
 }</code></pre>
-          <p class="on"><a class="btn" href="#call-3">Next call</a></p>
         </div>
+        <div class="notes">
+          <h3>Why the next call</h3>
+          <p>Port 443 is open, so there is a site to read. The open Redis waits its turn.</p>
+          <h3>What the shop can see</h3>
+          <p>Twenty-two attempts to connect from one address, from port 21 up to 9200, and a second connection to each port that was open.</p>
+        </div>
+        <p class="on"><a class="btn" href="#call-3">Next call</a></p>
       </div>
     </section>
 
     <section class="call" id="call-3" aria-labelledby="h-3">
       <h2 id="h-3">Then how the site protects its visitors</h2>
       <div class="pair">
-        <div>
+        <div class="ask">
           <h3>The agent asks</h3>
 <pre tabindex="0" aria-label="Request 3"><code>{
   "method": "tools/call",
   "params": {
     "name": "recon_headers",
-    "arguments": {"url": "https://shop.example"}
+    "arguments": {
+      "url": "https://shop.example"
+    }
   }
 }</code></pre>
-          <h3>Why the next call</h3>
-          <p>The header that keeps a visitor on TLS is missing, so it looks at the TLS connection itself.</p>
-          <h3>What the shop can see</h3>
-          <p>One HEAD request for its home page, from a client that calls itself MCP-Security-Scanner/1.0.</p>
         </div>
-        <div>
+        <div class="answer">
           <h3>The server answers</h3>
 <pre tabindex="0" aria-label="Answer 3"><code>{
   "status_code": 200,
   "score": 43,
   "security_issues": [
     {"severity": "HIGH", "finding":
-     <mark>"Strict-Transport-Security is missing …"</mark>},
+     <mark>"Strict-Transport-Security is missing&nbsp;…"</mark>},
     {"severity": "HIGH", "finding":
-     "Content-Security-Policy is missing …"},
+     "Content-Security-Policy is missing&nbsp;…"},
     {"severity": "MEDIUM", "finding":
      "X-XSS-Protection is missing"},
     {"severity": "MEDIUM", "finding":
@@ -293,15 +304,21 @@ th:last-child, td:last-child { padding-inline-end: 0; }
      "The Server header names the software: nginx"}
   ]
 }</code></pre>
-          <p class="on"><a class="btn" href="#call-4">Next call</a></p>
         </div>
+        <div class="notes">
+          <h3>Why the next call</h3>
+          <p>The header that keeps a visitor on TLS is missing, so it looks at the TLS connection itself.</p>
+          <h3>What the shop can see</h3>
+          <p>One HEAD request for its home page, from a client that calls itself MCP-Security-Scanner/1.0.</p>
+        </div>
+        <p class="on"><a class="btn" href="#call-4">Next call</a></p>
       </div>
     </section>
 
     <section class="call" id="call-4" aria-labelledby="h-4">
       <h2 id="h-4">Then how the connection is encrypted</h2>
       <div class="pair">
-        <div>
+        <div class="ask">
           <h3>The agent asks</h3>
 <pre tabindex="0" aria-label="Request 4"><code>{
   "method": "tools/call",
@@ -310,18 +327,15 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     "arguments": {"host": "shop.example"}
   }
 }</code></pre>
-          <h3>Why the next call</h3>
-          <p>Nothing is wrong here, so it stops looking and puts together what it has.</p>
-          <h3>What the shop can see</h3>
-          <p>One TLS handshake, after which the connection closes without a request.</p>
         </div>
-        <div>
+        <div class="answer">
           <h3>The server answers</h3>
 <pre tabindex="0" aria-label="Answer 4"><code>{
   "host": "shop.example",
   "port": 443,
   "protocol": "TLSv1.3",
-  "cipher": ["TLS_AES_256_GCM_SHA384", "TLSv1.3", 256],
+  "cipher": ["TLS_AES_256_GCM_SHA384",
+             "TLSv1.3", 256],
   <mark>"issues": []</mark>,
   "certificate": {
     "subject": "commonName=shop.example",
@@ -329,15 +343,21 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     "notAfter": "Mar  4 12:00:00 2027 GMT"
   }
 }</code></pre>
-          <p class="on"><a class="btn" href="#call-5">Next call</a></p>
         </div>
+        <div class="notes">
+          <h3>Why the next call</h3>
+          <p>Nothing is wrong here, so it stops looking and puts together what it has.</p>
+          <h3>What the shop can see</h3>
+          <p>One TLS handshake, after which the connection closes without a request.</p>
+        </div>
+        <p class="on"><a class="btn" href="#call-5">Next call</a></p>
       </div>
     </section>
 
     <section class="call" id="call-5" aria-labelledby="h-5">
       <h2 id="h-5">Now it asks where the findings lead</h2>
       <div class="pair">
-        <div>
+        <div class="ask">
           <h3>The agent asks</h3>
 <pre tabindex="0" aria-label="Request 5"><code>{
   "method": "tools/call",
@@ -351,37 +371,47 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     }}
   }
 }</code></pre>
-          <h3>Why the next call</h3>
-          <p>Three paths, and the open Redis is the one it calls critical. There is nothing left to ask, so it writes the report.</p>
-          <h3>What the shop can see</h3>
-          <p>Nothing. This check contacts nobody.</p>
         </div>
-        <div>
+        <div class="answer">
           <h3>The server answers</h3>
 <pre tabindex="0" aria-label="Answer 5"><code>{
   "attack_chains": [
-    {"name": "A forgotten subdomain", "risk": "HIGH",
+    {"name": "A forgotten subdomain",
+     "risk": "HIGH",
      "mitre": "T1584.001, Compromise Infrastructure: Domains",
      "steps": [ … ]},
-    {<mark>"name": "An exposed service", "risk": "CRITICAL"</mark>,
+    {<mark>"name": "An exposed service"</mark>,
+     <mark>"risk": "CRITICAL"</mark>,
      "mitre": "T1190, Exploit Public-Facing Application",
-     "steps": [ … ]},
-    {"name": "A web application", "risk": "HIGH",
+     "steps": [
+       "Open to everyone: Redis",
+       "A default or weak password would be enough to enter",
+       "So would a known flaw in the version it runs",
+       "The rest of the network is within reach from there"
+     ]},
+    {"name": "A web application",
+     "risk": "HIGH",
      "mitre": "T1189, Drive-by Compromise",
      "steps": [ … ]}
   ],
   "total_chains": 3,
   "highest_risk": "CRITICAL"
 }</code></pre>
-          <p class="on"><a class="btn" href="#call-6">Next call</a></p>
         </div>
+        <div class="notes">
+          <h3>Why the next call</h3>
+          <p>Three paths, and the open Redis is the one it calls critical. There is nothing left to ask, so it writes the report.</p>
+          <h3>What the shop can see</h3>
+          <p>Nothing. This check contacts nobody.</p>
+        </div>
+        <p class="on"><a class="btn" href="#call-6">Next call</a></p>
       </div>
     </section>
 
     <section class="call" id="call-6" aria-labelledby="h-6">
       <h2 id="h-6">And it writes the report</h2>
       <div class="pair">
-        <div>
+        <div class="ask">
           <h3>The agent asks</h3>
 <pre tabindex="0" aria-label="Request 6"><code>{
   "method": "tools/call",
@@ -397,26 +427,28 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     }
   }
 }</code></pre>
+        </div>
+        <div class="answer">
+          <h3>The server answers</h3>
+<pre tabindex="0" aria-label="Answer 6"><code>{
+  "title": "Security assessment of shop.example",
+  "tool": "MCP-CTF-Demo 1.0, by Ali AlEnezi (@SiteQ8)",
+  "findings": { … },
+  <mark>"risk_rating": "CRITICAL"</mark>,
+  "recommendations": [
+    "Add the security headers that are missing, HSTS and CSP first",
+    "Close the services nobody needs from outside",
+    …
+  ]
+}</code></pre>
+        </div>
+        <div class="notes">
           <h3>What a person still has to see</h3>
           <p>The rating is critical because Redis is open. Nobody has asked Redis whether it wants a password, so a person checks that before the report goes out.</p>
           <h3>What the shop can see</h3>
           <p>Nothing. The report stays with whoever asked for it.</p>
         </div>
-        <div>
-          <h3>The server answers</h3>
-<pre tabindex="0" aria-label="Answer 6"><code>{
-  "title": "Security assessment of shop.example",
-  "tool": "MCP-CTF-Demo 1.0",
-  "findings": { … },
-  <mark>"risk_rating": "CRITICAL"</mark>,
-  "recommendations": [
-    "Implement missing security headers (CSP, HSTS, X-Frame-Options)",
-    "Disable unnecessary network services",
-    …
-  ]
-}</code></pre>
-          <p class="on"><a class="btn" href="#call-1">Back to the first call</a></p>
-        </div>
+        <p class="on"><a class="btn" href="#call-1">Back to the first call</a></p>
       </div>
     </section>
   </div>
@@ -481,7 +513,7 @@ python3 scripts/mcp-server/mcp_security_server.py --port 8080</code></pre>
           <h3>Know its limits</h3>
           <ul class="rows">
             <li>It listens on this machine only and refuses other websites. It asks for no password, so use <code>--host</code> only where nobody else can reach it.</li>
-            <li>It answers two methods of MCP, <code>tools/list</code> and <code>tools/call</code>, as plain JSON over HTTP. A client that expects the full handshake needs a small bridge.</li>
+            <li>It answers two methods of MCP, the Model Context Protocol: <code>tools/list</code> and <code>tools/call</code>, as plain JSON over HTTP. A client that expects the full handshake needs a small bridge.</li>
             <li>The DNS records come from <code>dig</code>. Without it, only the names are checked.</li>
             <li>It gives the fields of a certificate only when the certificate is trusted, and the reason when it is not.</li>
             <li>The recommendations in the report are the same six each time.</li>
@@ -522,7 +554,7 @@ python3 scripts/mcp-server/mcp_security_server.py --port 8080</code></pre>
   <div class="sq-in">
     <img src="about/mark.svg" width="52" height="52" alt="">
     <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
-    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">MCP-CTF-Demo عمل مستقل لعلي العنزي، والمتجر الظاهر في الصفحة مختلق ونتائجه مثال، أما الخادم فيتصل بعناوين حقيقية، فلا تستخدمه إلا على أنظمة تملكها أو لديك إذن خطي باختبارها.</span><span data-l="en" lang="en" dir="ltr">MCP-CTF-Demo is independent work by Ali AlEnezi. The shop on this page is invented and its results are a sample. The server itself contacts real addresses, so use it only on systems you own or have written permission to test.</span></p>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">MCP-CTF-Demo عمل مستقل لعلي العنزي، والمتجر الظاهر في صفحته مختلق ونتائجه مثال، أما الخادم فيتصل بعناوين حقيقية، فلا تستخدمه إلا على أنظمة تملكها أو لديك إذن خطي باختبارها.</span><span data-l="en" lang="en" dir="ltr">MCP-CTF-Demo is independent work by Ali AlEnezi. The shop it shows is invented and the results are a sample. The server itself contacts real addresses, so use it only on systems you own or have written permission to test.</span></p>
     <div class="sq-go">
       <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
       <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
@@ -535,7 +567,7 @@ python3 scripts/mcp-server/mcp_security_server.py --port 8080</code></pre>
   <div class="sq-card">
     <p class="sq-n"></p>
     <div aria-live="polite">
-      <div class="sq-step" data-at="#calls" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ستة طلبات</span><span data-l="en" lang="en" dir="ltr">The six calls</span></h2><p><span data-l="ar" lang="ar" dir="rtl">انتقل بينها من هنا، والراية على الطلب الذي تقرؤه.</span><span data-l="en" lang="en" dir="ltr">Move between them here. The flag stands on the one you are reading.</span></p></div>
+      <div class="sq-step" data-at="#calls" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ستة طلبات</span><span data-l="en" lang="en" dir="ltr">The six calls</span></h2><p><span data-l="ar" lang="ar" dir="rtl">انتقل بينها من هنا، والطلب الذي تقرؤه مميز باللون.</span><span data-l="en" lang="en" dir="ltr">Move between them here. The one you are reading stands out in colour.</span></p></div>
       <div class="sq-step" data-at="#call-1 .pair" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الطلب وجوابه</span><span data-l="en" lang="en" dir="ltr">A call and its answer</span></h2><p><span data-l="ar" lang="ar" dir="rtl">السطر المظلل في الجواب هو ما دفع الوكيل إلى طلبه التالي.</span><span data-l="en" lang="en" dir="ltr">The marked line in the answer is what led the agent to its next call.</span></p></div>
       <div class="sq-step" data-at="#paths" hidden><h2><span data-l="ar" lang="ar" dir="rtl">من النتائج إلى المسار</span><span data-l="en" lang="en" dir="ltr">From findings to a path</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أربع قواعد ثابتة تحول النتائج إلى مسارات هجوم، ومع كل منها رقمها في MITRE ATT&amp;CK.</span><span data-l="en" lang="en" dir="ltr">Four fixed rules turn the findings into attack paths, each with its number in MITRE ATT&amp;CK.</span></p></div>
       <div class="sq-step" data-at="#bank" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما يفيد البنك</span><span data-l="en" lang="en" dir="ltr">What a bank can take from it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">ستة أمور يبدأ بها فريق الدفاع.</span><span data-l="en" lang="en" dir="ltr">Six things for a defending team to start with.</span></p></div>

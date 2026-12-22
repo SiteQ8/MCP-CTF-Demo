@@ -53,7 +53,7 @@ def recon_dns(domain):
         except Exception:
             pass
     
-    # Common subdomain check
+    # the common names, one after another
     common_subs = ["www", "mail", "api", "dev", "staging", "admin", "vpn",
                    "ftp", "ssh", "test", "blog", "shop", "app", "portal",
                    "cdn", "media", "docs", "status", "git", "ci"]
@@ -136,7 +136,7 @@ def recon_headers(url):
         
         results["status_code"] = resp.status
         
-        # Security header checks
+        # the seven headers, and what is lost without each
         security_headers = {
             "Strict-Transport-Security": "Strict-Transport-Security is missing, so a visitor can be kept on plain HTTP",
             "Content-Security-Policy": "Content-Security-Policy is missing, so nothing limits an injected script",
@@ -159,7 +159,7 @@ def recon_headers(url):
             else:
                 current += 1
         
-        # Check for information disclosure
+        # headers that name the software
         for header in ["Server", "X-Powered-By", "X-AspNet-Version"]:
             if header in results["headers"]:
                 results["security_issues"].append({
@@ -214,19 +214,19 @@ def vuln_ssl(host, port=443):
                 "serialNumber": cert.get("serialNumber", "")
             }
         
-        # Check protocol version
+        # versions nobody should still answer with
         if proto in ["TLSv1", "TLSv1.1", "SSLv3"]:
             results["issues"].append({
                 "severity": "CRITICAL",
-                "finding": f"Outdated protocol: {proto}"
+                "finding": f"The protocol is out of date: {proto}"
             })
         
-        # Check cipher strength
+        # ciphers that are broken
         cipher_name = cipher[0] if cipher else ""
         if "RC4" in cipher_name or "DES" in cipher_name:
             results["issues"].append({
                 "severity": "HIGH",
-                "finding": f"Weak cipher: {cipher_name}"
+                "finding": f"The cipher is weak: {cipher_name}"
             })
     
     except Exception as e:
@@ -244,21 +244,21 @@ def exploit_chain(findings):
     ssl_issues = findings.get("ssl_issues", [])
     subdomains = findings.get("subdomains", [])
     
-    # Chain 1: Subdomain takeover
+    # 1. more names than anyone keeps an eye on
     if len(subdomains) > 5:
         chains.append({
             "name": "A forgotten subdomain",
             "risk": "HIGH",
             "steps": [
-                f"Discovered {len(subdomains)} subdomains",
-                "Check for dangling DNS (CNAME to deprovisioned services)",
-                "Attempt subdomain takeover on orphaned entries",
-                "Deploy phishing page on taken-over subdomain"
+                f"{len(subdomains)} subdomains exist",
+                "One of them may still point to a service that was given up",
+                "Whoever takes that service over has the name with it",
+                "A false page there would look like a page of the owner"
             ],
             "mitre": "T1584.001, Compromise Infrastructure: Domains"
         })
     
-    # Chain 2: Service exploitation
+    # 2. a service that should not be open to everyone
     risky_ports = [p for p in open_ports if p.get("port") in EXPOSED]
     if risky_ports:
         chains.append({
@@ -266,37 +266,37 @@ def exploit_chain(findings):
             "risk": "CRITICAL",
             "steps": [
                 "Open to everyone: " + ", ".join(p["service"] for p in risky_ports),
-                "Attempt default/weak credentials",
-                "Exploit known CVEs for identified versions",
-                "Pivot to internal network"
+                "A default or weak password would be enough to enter",
+                "So would a known flaw in the version it runs",
+                "The rest of the network is within reach from there"
             ],
             "mitre": "T1190, Exploit Public-Facing Application"
         })
     
-    # Chain 3: Web application
+    # 3. a site to read
     if any(p.get("port") in [80, 443, 8080, 8443] for p in open_ports):
         chains.append({
             "name": "A web application",
             "risk": "HIGH",
             "steps": [
-                "Fingerprint web technologies",
-                "Identify missing security headers (CSP, HSTS)",
-                "Test for OWASP Top 10 vulnerabilities",
-                "Exploit XSS/CSRF via missing CSP"
+                "The site names or betrays the software behind it",
+                "Headers that limit a script or keep a visitor on TLS may be missing",
+                "The OWASP Top 10 lists the faults to look for first",
+                "A script placed in a page would run in the browser of its visitors"
             ],
             "mitre": "T1189, Drive-by Compromise"
         })
     
-    # Chain 4: SSL/TLS
+    # 4. anything wrong with TLS
     if ssl_issues:
         chains.append({
             "name": "A weak TLS connection",
             "risk": "HIGH",
             "steps": [
                 "Found on the TLS connection: " + ", ".join(i["finding"] for i in ssl_issues),
-                "Position for man-in-the-middle attack",
-                "Downgrade connection to weak cipher",
-                "Intercept credentials or session tokens"
+                "Someone between a visitor and the server could step in",
+                "A weak protocol or cipher would let them read what passes",
+                "Passwords and session tokens pass there"
             ],
             "mitre": "T1557, Adversary-in-the-Middle"
         })
@@ -312,8 +312,7 @@ def generate_report(target, all_findings):
     """The findings and a rating, in one document"""
     report = {
         "title": f"Security assessment of {target}",
-        "tool": f"MCP-CTF-Demo {VERSION}",
-        "author": "Ali AlEnezi (@SiteQ8)",
+        "tool": f"MCP-CTF-Demo {VERSION}, by Ali AlEnezi (@SiteQ8)",
         "target": target,
         "timestamp": datetime.now().isoformat(),
         "executive_summary": "",
@@ -322,7 +321,7 @@ def generate_report(target, all_findings):
         "recommendations": []
     }
     
-    # Calculate risk, from every list of findings and from the services that are open
+    # the rating comes from every list of findings, and from the services that are open
     issues = [f for key in ("issues", "header_issues", "ssl_issues") for f in all_findings.get(key, [])]
     exposed = [p for p in all_findings.get("open_ports", []) if p.get("port") in EXPOSED]
     critical = sum(1 for f in issues if f.get("severity") == "CRITICAL")
@@ -337,12 +336,21 @@ def generate_report(target, all_findings):
     elif all_findings:
         report["risk_rating"] = "LOW"
     
+    def count(number, one, many):
+        return f"{number} {one if number == 1 else many}"
+    
+    report["executive_summary"] = (
+        f"{count(len(issues), 'finding', 'findings')} on {target}, {critical} critical and {high} high, and "
+        f"{count(len(exposed), 'service', 'services')} open that should not be open to everyone. "
+        f"The rating is {report['risk_rating']}."
+    ) if all_findings else "No findings were passed to this report, so it has no rating."
+    
     report["recommendations"] = [
-        "Implement missing security headers (CSP, HSTS, X-Frame-Options)",
-        "Disable unnecessary network services",
-        "Upgrade to TLS 1.3 where possible",
-        "Deploy Web Application Firewall (WAF)",
-        "Implement API rate limiting against automated attacks",
+        "Add the security headers that are missing, HSTS and CSP first",
+        "Close the services nobody needs from outside",
+        "Move to TLS 1.3 where the clients allow it",
+        "Put a web application firewall in front of the site",
+        "Limit how many requests one client may send",
         "Detect by behaviour, because an agent moves faster than a person"
     ]
     
