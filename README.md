@@ -98,7 +98,7 @@ The results on the page are a sample about a shop that does not exist.
 
 MCP-CTF-Demo is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When agents change the way they work, the run is repeated here, and the book corrects what a defender should look for. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The run is repeated whenever agents change the way they work, so the book knows what to tell a defender who is looking for their traces. It adds:
 
 - What each check leaves in the logs of the side that was tested (chapter 19, Security Operations, Threat Intelligence and Incident Response)
 - An exercise for a competition of your own, with an agent on one team and its traces for the other (chapter 21, People, Culture and Workforce)
@@ -114,13 +114,13 @@ The [About page](https://siteq8.github.io/MCP-CTF-Demo/about/) shows where each 
 
 <a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-&rlm;MCP-CTF-Demo خادم صغير فيه ستة فحوص أمنية يستدعيها نموذج لغوي بأسمائها، ومعه عرض لجولة واحدة منها خطوة بخطوة، يبين ما يطلبه الوكيل وما يراه المدافع.
+&rlm;MCP-CTF-Demo خادم صغير فيه ستة فحوص أمنية يستدعيها نموذج لغوي بأسمائها، وتعرض صفحته جولة واحدة منها خطوة بخطوة، فترى ما يطلبه الوكيل وما يراه المدافع.
 
 أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-كلما تغيرت طريقة الوكلاء في الفحص تعاد الجولة هنا، ثم يصحح في الكتاب ما ينبغي للمدافع أن يبحث عنه.
+تعاد هذه الجولة كلما تغيرت طريقة الوكلاء في الفحص، فيعرف الكتاب بماذا ينصح المدافع الذي يبحث عن أثرهم.
 
 - ما يتركه كل فحص من أثر في سجلات الجهة التي فحصت (الفصل 14، مراقبة الأمن والعمليات الأمنية)
 - جولة واحدة لوكيل ذكي بين ستة فحوص، ولماذا اختار كل خطوة بعد التي قبلها (الفصل 18، الذكاء الاصطناعي وأمن المعلومات)
