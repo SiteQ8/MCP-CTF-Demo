@@ -8,7 +8,7 @@ so a language model can read one and decide which check to ask for next.
   recon_dns        DNS records of a domain, and which of 20 common names exist
   recon_ports      which of 22 TCP ports are open, and the first 200 characters each one sends
   recon_headers    the security headers of a page
-  vuln_ssl         the TLS version and the cipher a server settles on
+  vuln_ssl         the TLS version, the cipher and the certificate of a server
   exploit_chain    which attack paths the findings point to, by four fixed rules
   report_generate  the findings and a rating, in one document
 
@@ -32,6 +32,9 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from datetime import datetime
 
 VERSION = "1.0"
+
+# Services that should not be open to everyone: FTP, Telnet, RDP, Redis, Elasticsearch
+EXPOSED = [21, 23, 3389, 6379, 9200]
 
 # The six checks
 
@@ -173,45 +176,59 @@ def recon_headers(url):
     return results
 
 def vuln_ssl(host, port=443):
-    """The TLS version and the cipher a server settles on"""
+    """The TLS version, the cipher and the certificate of a server"""
     results = {"host": host, "port": port, "issues": [], "certificate": {}}
+    
+    def connect(ctx):
+        with socket.create_connection((host, port), timeout=10) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                return ssock.version(), ssock.cipher(), ssock.getpeercert()
+    
+    def names(parts):
+        return ", ".join(f"{key}={value}" for part in parts for key, value in part)
     
     try:
         ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        try:
+            proto, cipher, cert = connect(ctx)
+        except ssl.SSLCertVerificationError as e:
+            # Python gives the fields of a certificate only when it trusts it.
+            # When it does not, the reason is what matters, and the rest is read without it.
+            results["issues"].append({
+                "severity": "HIGH",
+                "finding": f"The certificate is not trusted: {e.verify_message}"
+            })
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            proto, cipher, cert = connect(ctx)
         
-        with socket.create_connection((host, port), timeout=10) as sock:
-            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
-                cert = ssock.getpeercert(binary_form=False)
-                results["protocol"] = ssock.version()
-                results["cipher"] = ssock.cipher()
-                
-                if cert:
-                    results["certificate"] = {
-                        "subject": str(cert.get("subject", "")),
-                        "issuer": str(cert.get("issuer", "")),
-                        "notBefore": cert.get("notBefore", ""),
-                        "notAfter": cert.get("notAfter", ""),
-                        "serialNumber": cert.get("serialNumber", "")
-                    }
-                
-                # Check protocol version
-                proto = ssock.version()
-                if proto in ["TLSv1", "TLSv1.1", "SSLv3"]:
-                    results["issues"].append({
-                        "severity": "CRITICAL",
-                        "finding": f"Outdated protocol: {proto}"
-                    })
-                
-                # Check cipher strength
-                cipher_name = ssock.cipher()[0] if ssock.cipher() else ""
-                if "RC4" in cipher_name or "DES" in cipher_name:
-                    results["issues"].append({
-                        "severity": "HIGH",
-                        "finding": f"Weak cipher: {cipher_name}"
-                    })
-                    
+        results["protocol"] = proto
+        results["cipher"] = cipher
+        
+        if cert:
+            results["certificate"] = {
+                "subject": names(cert.get("subject", ())),
+                "issuer": names(cert.get("issuer", ())),
+                "notBefore": cert.get("notBefore", ""),
+                "notAfter": cert.get("notAfter", ""),
+                "serialNumber": cert.get("serialNumber", "")
+            }
+        
+        # Check protocol version
+        if proto in ["TLSv1", "TLSv1.1", "SSLv3"]:
+            results["issues"].append({
+                "severity": "CRITICAL",
+                "finding": f"Outdated protocol: {proto}"
+            })
+        
+        # Check cipher strength
+        cipher_name = cipher[0] if cipher else ""
+        if "RC4" in cipher_name or "DES" in cipher_name:
+            results["issues"].append({
+                "severity": "HIGH",
+                "finding": f"Weak cipher: {cipher_name}"
+            })
+    
     except Exception as e:
         results["error"] = str(e)
     
@@ -242,7 +259,7 @@ def exploit_chain(findings):
         })
     
     # Chain 2: Service exploitation
-    risky_ports = [p for p in open_ports if p.get("port") in [21, 23, 3389, 6379, 9200]]
+    risky_ports = [p for p in open_ports if p.get("port") in EXPOSED]
     if risky_ports:
         chains.append({
             "name": "An exposed service",
@@ -287,7 +304,7 @@ def exploit_chain(findings):
     return {
         "attack_chains": chains,
         "total_chains": len(chains),
-        "highest_risk": "CRITICAL" if any(c["risk"] == "CRITICAL" for c in chains) else "HIGH",
+        "highest_risk": "CRITICAL" if any(c["risk"] == "CRITICAL" for c in chains) else "HIGH" if chains else "NONE",
         "timestamp": datetime.now().isoformat()
     }
 
@@ -305,17 +322,19 @@ def generate_report(target, all_findings):
         "recommendations": []
     }
     
-    # Calculate risk
-    critical = sum(1 for f in all_findings.get("issues", []) if f.get("severity") == "CRITICAL")
-    high = sum(1 for f in all_findings.get("issues", []) if f.get("severity") == "HIGH")
+    # Calculate risk, from every list of findings and from the services that are open
+    issues = [f for key in ("issues", "header_issues", "ssl_issues") for f in all_findings.get(key, [])]
+    exposed = [p for p in all_findings.get("open_ports", []) if p.get("port") in EXPOSED]
+    critical = sum(1 for f in issues if f.get("severity") == "CRITICAL")
+    high = sum(1 for f in issues if f.get("severity") == "HIGH")
     
-    if critical > 0:
+    if critical > 0 or exposed:
         report["risk_rating"] = "CRITICAL"
     elif high > 2:
         report["risk_rating"] = "HIGH"
     elif high > 0:
         report["risk_rating"] = "MEDIUM"
-    else:
+    elif all_findings:
         report["risk_rating"] = "LOW"
     
     report["recommendations"] = [
@@ -345,7 +364,7 @@ TOOLS = {
         "parameters": {"url": {"type": "string", "description": "Target URL"}}
     },
     "vuln_ssl": {
-        "description": "The TLS version and the cipher a server settles on",
+        "description": "The TLS version, the cipher and the certificate of a server, and why the certificate is not trusted when it is not",
         "parameters": {"host": {"type": "string", "description": "Target hostname"}}
     },
     "exploit_chain": {
@@ -356,7 +375,7 @@ TOOLS = {
         "description": "The findings, a rating and what to do first, in one document",
         "parameters": {
             "target": {"type": "string"},
-            "findings": {"type": "object"}
+            "findings": {"type": "object", "description": "The lists open_ports, header_issues, ssl_issues and issues, each as the checks return it"}
         }
     }
 }

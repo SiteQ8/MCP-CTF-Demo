@@ -47,7 +47,7 @@ curl http://localhost:8080 -d '{
 | `recon_dns` | `domain` | Its A, MX, TXT, NS, CNAME and AAAA records, and which of 20 common names under it exist | Six questions about the domain, then twenty names in a fixed order, from www to ci |
 | `recon_ports` | `target` | Which of 22 TCP ports are open, and the first 200 characters each one sends | Up to 22 attempts to connect, one after another, and a second connection to each open port |
 | `recon_headers` | `url` | Which of seven security headers are missing, and a score out of 100 | One HEAD request, from a client that calls itself `MCP-Security-Scanner/1.0` |
-| `vuln_ssl` | `host` | The TLS version and the cipher the server settles on | One TLS handshake, without a request after it |
+| `vuln_ssl` | `host` | The TLS version, the cipher and the certificate, or why the certificate is not trusted | One TLS handshake, without a request after it, and a second one when the certificate is not trusted |
 | `exploit_chain` | `findings` | Which of four attack paths the findings point to, each with its MITRE ATT&CK technique | Nothing |
 | `report_generate` | `target`, `findings` | The findings, a rating and six recommendations | Nothing |
 
@@ -60,6 +60,8 @@ curl http://localhost:8080 -d '{
 | Port 80, 443, 8080 or 8443 open | A web application | High | T1189 |
 | Anything wrong with TLS | A weak TLS connection | High | T1557 |
 
+`report_generate` rates the findings as critical when one of them is critical or one of those five services is open, as high from three high findings, as medium from one, and as low below that.
+
 ## Before you connect a model to it
 
 - **Keep it to yourself.** The server listens on this machine only, and refuses requests that come from another website. It asks for no password, so use `--host` only where nobody else can reach it.
@@ -69,9 +71,9 @@ curl http://localhost:8080 -d '{
 ## Limits
 
 - The DNS records come from `dig`. Without it, only the names are checked.
-- `vuln_ssl` does not read the certificate, and a connection it cannot make comes back as an error.
+- `vuln_ssl` gives the fields of a certificate only when the certificate is trusted. A connection it cannot make comes back as an error.
 - `recon_headers` still counts `X-XSS-Protection`, which browsers no longer use.
-- The rating of the report counts only the list called `issues`, so an open port that nobody put on it does not raise the rating.
+- An open port is enough for a critical rating. Whether Redis asks for a password is for a person to check.
 - The recommendations are the same six each time.
 
 ## What a bank can take from it
@@ -84,6 +86,10 @@ curl http://localhost:8080 -d '{
 6. Practise against it, in a competition of your own.
 
 The results on the page are a sample about a shop that does not exist.
+
+## Work on it
+
+`python3 -m unittest discover tests` contacts nothing: the connections in it are made up.
 
 <!-- about -->
 ## The author and the book

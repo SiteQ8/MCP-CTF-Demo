@@ -323,7 +323,11 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   "protocol": "TLSv1.3",
   "cipher": ["TLS_AES_256_GCM_SHA384", "TLSv1.3", 256],
   <mark>"issues": []</mark>,
-  "certificate": {}
+  "certificate": {
+    "subject": "commonName=shop.example",
+    "issuer": "commonName=Example CA",
+    "notAfter": "Mar  4 12:00:00 2027 GMT"
+  }
 }</code></pre>
           <p class="on"><a class="btn" href="#call-5">Next call</a></p>
         </div>
@@ -385,12 +389,16 @@ th:last-child, td:last-child { padding-inline-end: 0; }
     "name": "report_generate",
     "arguments": {
       "target": "shop.example",
-      "findings": {"issues": [ … ]}
+      "findings": {
+        "open_ports": [ … ],
+        "header_issues": [ … ],
+        "ssl_issues": []
+      }
     }
   }
 }</code></pre>
           <h3>What a person still has to see</h3>
-          <p>The rating says medium while Redis answers anyone. It counts only the list it was given, and nobody put the open port on that list.</p>
+          <p>The rating is critical because Redis is open. Nobody has asked Redis whether it wants a password, so a person checks that before the report goes out.</p>
           <h3>What the shop can see</h3>
           <p>Nothing. The report stays with whoever asked for it.</p>
         </div>
@@ -399,8 +407,8 @@ th:last-child, td:last-child { padding-inline-end: 0; }
 <pre tabindex="0" aria-label="Answer 6"><code>{
   "title": "Security assessment of shop.example",
   "tool": "MCP-CTF-Demo 1.0",
-  "findings": {"issues": [ … ]},
-  <mark>"risk_rating": "MEDIUM"</mark>,
+  "findings": { … },
+  <mark>"risk_rating": "CRITICAL"</mark>,
   "recommendations": [
     "Implement missing security headers (CSP, HSTS, X-Frame-Options)",
     "Disable unnecessary network services",
@@ -475,7 +483,7 @@ python3 scripts/mcp-server/mcp_security_server.py --port 8080</code></pre>
             <li>It listens on this machine only and refuses other websites. It asks for no password, so use <code>--host</code> only where nobody else can reach it.</li>
             <li>It answers two methods of MCP, <code>tools/list</code> and <code>tools/call</code>, as plain JSON over HTTP. A client that expects the full handshake needs a small bridge.</li>
             <li>The DNS records come from <code>dig</code>. Without it, only the names are checked.</li>
-            <li>It reads the TLS version and the cipher, not the certificate.</li>
+            <li>It gives the fields of a certificate only when the certificate is trusted, and the reason when it is not.</li>
             <li>The recommendations in the report are the same six each time.</li>
           </ul>
         </div>
