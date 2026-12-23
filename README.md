@@ -1,17 +1,14 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
-    <img src="docs/about/logo.svg" height="84" alt="MCP-CTF-Demo">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="docs/about/mark.svg" width="36" height="36" alt="" align="center"> MCP-CTF-Demo
 
-# MCP-CTF-Demo
+<!-- film -->
+![Eleven seconds of MCP-CTF-Demo: in the upper window six calls to the server and their answers, in the lower one the log of an invented shop, which writes twenty names, then port numbers, one request and one handshake, and nothing for the last two calls](docs/flow.gif)
 
-A small Python server with six security checks that a language model can call by name, and a page that shows one run of them: what the agent asks, what comes back, and what the defender can see.
+Watch an AI agent test a target step by step, and what the defender sees.
 
-[![The project page: the six calls of one run, with the first request and its answer](docs/about/shot-en.webp)](https://siteq8.github.io/MCP-CTF-Demo/)
+**[How it works](https://siteq8.github.io/MCP-CTF-Demo/)** | [بالعربية](#بالعربية)
+<!-- /film -->
+
+It is a small Python server with six security checks that a language model can call by name. In the film the upper window shows the six calls, sent by hand in the order an agent takes, and the lower one the log of the shop they test, a stand-in that runs on the same machine.
 
 I went to a capture-the-flag competition with Kali Linux and my own scripts, and met teams that had connected a language model to their tools. This is the demo I made of it, prepared for the SANS Cloud Exchange Summit 2026 under the title "I brought Kali. They brought AI."
 
@@ -85,48 +82,40 @@ curl http://localhost:8080 -d '{
 5. Write this attacker into the threat model.
 6. Practise against it, in a competition of your own.
 
-The results on the page are a sample about a shop that does not exist.
+The answers on the page are the server’s own, about a shop that does not exist.
 
 ## Work on it
 
 `python3 -m unittest discover tests` contacts nothing: the connections in it are made up.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-MCP-CTF-Demo is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+Chapter 22 of my textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), looks at what attackers and defenders do with language models, and asks that a model’s actions be bounded, logged and reviewed. The competitions where this demonstration began are in chapter 21.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). The run is repeated whenever agents change the way they work, so the book knows what to tell a defender who is looking for their traces. It adds:
-
-- What each check leaves in the logs of the side that was tested (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-- An exercise for a competition of your own, with an agent on one team and its traces for the other (chapter 21, People, Culture and Workforce)
-- One run of an agent through six checks, and why each call follows the one before it (chapter 22, Emerging Technologies)
-
-The [About page](https://siteq8.github.io/MCP-CTF-Demo/about/) shows where each of these lands in the book.
+MCP-CTF-Demo is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+![إحدى عشرة ثانية من MCP-CTF-Demo، في النافذة العليا ستة طلبات إلى الخادم وأجوبتها، وفي السفلى سجل متجر مخترع يكتب عشرين اسما ثم أرقام المنافذ ثم طلبا واحدا ومصافحة، ولا يكتب شيئا في الطلبين الأخيرين](docs/flow-ar.gif)
 
-&rlm;MCP-CTF-Demo خادم صغير فيه ستة فحوص أمنية يستدعيها نموذج لغوي بأسمائها، وتعرض صفحته جولة واحدة منها خطوة بخطوة، فترى ما يطلبه الوكيل وما يراه المدافع.
+شاهد وكيلا ذكيا يفحص هدفا خطوة خطوة، وما يراه المدافع.
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+**[شرحها](https://siteq8.github.io/MCP-CTF-Demo/ar/)**
+<!-- /film-ar -->
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تعاد هذه الجولة كلما تغيرت طريقة الوكلاء في الفحص، فيعرف الكتاب بماذا ينصح المدافع الذي يبحث عن أثرهم.
+في الفصل 14 من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) أن حدثين لا يعني أحدهما وحده شيئا قد يعنيان معا اختراقا، وهذه الطلبات الستة مثال على ذلك، أما مسابقات التقاط العلم التي بدأ منها هذا العرض ففي الفصل 19.
 
-- ما يتركه كل فحص من أثر في سجلات الجهة المفحوصة (الفصل 14، مراقبة الأمن والعمليات الأمنية)
-- جولة واحدة لوكيل ذكي بين ستة فحوص، ولماذا اختار كل خطوة بعد التي قبلها (الفصل 18، الذكاء الاصطناعي وأمن المعلومات)
-- تمرين لمسابقة داخلية، فريق معه وكيل وفريق يبحث عن أثره (الفصل 19، المسيرة المهنية في أمن المعلومات)
-
-في [صفحة عن الأداة](https://siteq8.github.io/MCP-CTF-Demo/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;MCP-CTF-Demo من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 
